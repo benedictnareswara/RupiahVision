@@ -21,6 +21,7 @@ export class Cues {
 
   /** Call from a tap handler: browsers start audio contexts suspended until a gesture. */
   unlock(): void {
+    if (typeof AudioContext === "undefined") return;
     this.context ??= new AudioContext();
     void this.context.resume();
   }

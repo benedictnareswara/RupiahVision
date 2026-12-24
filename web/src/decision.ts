@@ -3,7 +3,8 @@
 //   2. a frame is "confident" if its top output isn't "unknown" and its probability is at
 //      least the threshold (chosen on val so at most 1% of announcements were wrong);
 //   3. the app speaks only when `agree` of the last `window` frames are confident about the
-//      same denomination. One lucky frame never triggers an announcement.
+//      same denomination, with at most `maxOther` saying a different one. One lucky frame
+//      never triggers an announcement, and neither do two notes side by side.
 
 export interface ModelMeta {
   run: string;
@@ -52,16 +53,22 @@ export function classify(logits: ArrayLike<number>, meta: ModelMeta): FrameResul
 export interface AnnouncerOptions {
   window: number; // frames remembered
   agree: number; // confident frames that must agree to speak
-  clearAfter: number; // frames without a confident note before the same note is spoken again
+  maxOther: number; // confident frames in the window that may say another denomination
+  clearAfter: number; // frames in a row that point elsewhere before a note counts as gone
 }
 
-export const DEFAULT_ANNOUNCER: AnnouncerOptions = { window: 5, agree: 3, clearAfter: 4 };
+export const DEFAULT_ANNOUNCER: AnnouncerOptions = {
+  window: 5,
+  agree: 3,
+  maxOther: 1,
+  clearAfter: 7,
+};
 
 /** Turns a stream of per-frame results into announcements, each spoken once. */
 export class Announcer {
   private recent: (string | null)[] = [];
-  private lastSpoken: string | null = null;
-  private quietFrames = 0;
+  private spoken: string | null = null;
+  private awayFrames = 0;
   private readonly options: AnnouncerOptions;
 
   constructor(options: AnnouncerOptions = DEFAULT_ANNOUNCER) {
@@ -74,29 +81,32 @@ export class Announcer {
     this.recent.push(label);
     if (this.recent.length > this.options.window) this.recent.shift();
 
-    if (label === null) {
-      this.quietFrames++;
-      // The note has left the frame: the same note may be announced again next time.
-      if (this.quietFrames >= this.options.clearAfter) this.lastSpoken = null;
-      return null;
+    // A weak read of the same denomination means the note is still there but blurred or
+    // tilted. Counting it as "gone" would make the app repeat itself over one shaky note.
+    if (this.spoken !== null && frame?.label === this.spoken) {
+      this.awayFrames = 0;
+    } else if (this.spoken !== null && ++this.awayFrames >= this.options.clearAfter) {
+      this.spoken = null;
     }
-    this.quietFrames = 0;
 
+    if (label === null || label === this.spoken) return null;
     const votes = this.recent.filter((l) => l === label).length;
-    if (votes >= this.options.agree && label !== this.lastSpoken) {
-      this.lastSpoken = label;
-      return label;
-    }
-    return null;
+    const others = this.recent.filter((l) => l !== null && l !== label).length;
+    // Two notes in view make the reads alternate. Then neither is said.
+    if (votes < this.options.agree || others > this.options.maxOther) return null;
+    this.spoken = label;
+    this.awayFrames = 0;
+    return label;
   }
 
-  get last(): string | null {
-    return this.lastSpoken;
+  /** The announced denomination while its note is still in view, else null. */
+  get current(): string | null {
+    return this.spoken;
   }
 
   reset(): void {
     this.recent = [];
-    this.lastSpoken = null;
-    this.quietFrames = 0;
+    this.spoken = null;
+    this.awayFrames = 0;
   }
 }

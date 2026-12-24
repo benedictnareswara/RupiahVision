@@ -89,9 +89,25 @@ describe("Announcer", () => {
   it("repeats the same note after it has left the frame", () => {
     const a = new Announcer();
     for (let i = 0; i < 3; i++) a.push(frame("20000"));
-    for (let i = 0; i < 4; i++) a.push(null); // dark or empty frames
+    for (let i = 0; i < 7; i++) a.push(null); // dark or empty frames
+    expect(a.current).toBeNull();
     const said = Array.from({ length: 3 }, () => a.push(frame("20000"))).filter(Boolean);
     expect(said).toEqual(["20000"]);
+  });
+
+  it("does not repeat a note that stays in view but reads weakly for a while", () => {
+    const a = new Announcer();
+    for (let i = 0; i < 3; i++) a.push(frame("20000"));
+    for (let i = 0; i < 30; i++) a.push(frame("20000", false)); // blurred, below threshold
+    expect(a.current).toBe("20000");
+    const said = Array.from({ length: 5 }, () => a.push(frame("20000"))).filter(Boolean);
+    expect(said).toEqual([]);
+  });
+
+  it("says neither of two notes whose reads alternate", () => {
+    const a = new Announcer();
+    const said = Array.from({ length: 60 }, (_, i) => a.push(frame(i % 2 ? "2000" : "100000")));
+    expect(said.filter(Boolean)).toEqual([]);
   });
 
   it("does not repeat after a brief flicker", () => {
