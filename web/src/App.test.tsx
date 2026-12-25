@@ -1,13 +1,15 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import App from "./App";
+
+beforeEach(() => localStorage.clear());
 
 describe("App", () => {
   it("starts as one full-screen button in Indonesian", () => {
     render(<App />);
     const start = screen.getByRole("button", { name: /Ketuk di mana saja untuk mulai/ });
     expect(start).toHaveClass("tap-area");
-    expect(screen.getByRole("main")).toHaveAttribute("lang", "id");
+    expect(document.documentElement).toHaveAttribute("lang", "id");
   });
 
   it("hides the camera picture from screen readers and has a live region", () => {
@@ -20,6 +22,21 @@ describe("App", () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: "English" }));
     expect(screen.getByRole("button", { name: /Tap anywhere to start/ })).toBeInTheDocument();
-    expect(screen.getByRole("main")).toHaveAttribute("lang", "en");
+    expect(document.documentElement).toHaveAttribute("lang", "en");
+  });
+
+  it("remembers the settings for the next visit", () => {
+    const first = render(<App />);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Mode pembaca layar" }));
+    first.unmount();
+    render(<App />);
+    expect(screen.getByRole("checkbox", { name: "Mode pembaca layar" })).toBeChecked();
+  });
+
+  it("points screen reader users to their mode before the first tap, until it is on", () => {
+    render(<App />);
+    expect(screen.getByRole("button", { name: /VoiceOver atau TalkBack/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Mode pembaca layar" }));
+    expect(screen.queryByRole("button", { name: /VoiceOver/ })).not.toBeInTheDocument();
   });
 });

@@ -21,6 +21,10 @@ export class Speaker {
     return this.synth !== undefined;
   }
 
+  get speaking(): boolean {
+    return this.synth?.speaking ?? false;
+  }
+
   /** True if a voice for the current language is installed (otherwise the default voice reads it). */
   get hasNativeVoice(): boolean {
     return this.voice !== null;
@@ -45,9 +49,14 @@ export class Speaker {
     this.say("");
   }
 
-  say(text: string, { interrupt = true } = {}): void {
+  cancel(): void {
+    this.synth?.cancel();
+  }
+
+  /** Say this now, cutting off whatever is being said: only the newest value matters. */
+  say(text: string): void {
     if (!this.synth) return;
-    if (interrupt) this.synth.cancel();
+    this.synth.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = this.lang;
     if (this.voice) utterance.voice = this.voice;

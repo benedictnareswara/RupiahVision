@@ -1,3 +1,4 @@
+import json
 import shutil
 
 import pytest
@@ -51,6 +52,34 @@ def test_check_fails_on_stale_readme_then_passes_after_write(repo_copy):
     assert main(["--repo-root", str(repo_copy)]) == 0
     assert main(["--check", "--repo-root", str(repo_copy)]) == 0
     assert "Seratus ribu rupiah" in (repo_copy / "README.md").read_text()
+
+
+def test_stress_table_without_results_says_not_measured(tmp_path):
+    assert "Not measured yet" in readme_tables.stress_table(tmp_path)
+
+
+def test_stress_table_rows(tmp_path):
+    def at(threshold, announced, said):
+        rate = announced / 4
+        return dict(threshold=threshold, announced=announced, rate=rate, ci95=[0, 1], said=said)
+
+    group = {
+        "group": "ticket",
+        "n": 4,
+        "deployed": at(0.49, 3, {"1000": 1, "50000": 2}),
+        "other_thresholds": [at(0.9, 1, {"1000": 0, "50000": 1})],
+    }
+    quiet = {**group, "group": "money", "deployed": at(0.49, 0, {"1000": 0, "50000": 0})}
+    model_dir, stress_dir = tmp_path / "web" / "public" / "model", tmp_path / "results" / "stress"
+    model_dir.mkdir(parents=True)
+    stress_dir.mkdir(parents=True)
+    (model_dir / "model.json").write_text(json.dumps({"run": "m"}))
+    result = {"run": "m", "threshold": 0.49, "groups": [group, quiet]}
+    (stress_dir / "m.json").write_text(json.dumps(result))
+    table = readme_tables.stress_table(tmp_path)
+    assert "| Said at 0.49 (95% CI) | At 0.90 | Most often said |" in table
+    assert "| tagged ticket | 4 | 75.0% (0.0%–100.0%) | 25.0% | Rp50.000 (2/3) |" in table
+    assert "| 0.0% (0.0%–100.0%) | 25.0% | - |" in table
 
 
 def test_committed_readme_is_up_to_date():

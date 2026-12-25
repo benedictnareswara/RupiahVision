@@ -22,6 +22,43 @@ function sourceSize(source: FrameSource): [number, number] {
   return [source.width, source.height];
 }
 
+async function fetchOk(url: string): Promise<Response> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+  return response;
+}
+
+/** The response's bytes, reporting the share received when the server states the size. */
+async function readBytes(
+  response: Response,
+  onProgress?: (share: number) => void,
+): Promise<Uint8Array> {
+  const total = Number(response.headers.get("content-length"));
+  // Content-Length counts compressed bytes, the stream decompressed ones: only comparable
+  // when there is no compression.
+  if (!response.body || !total || response.headers.get("content-encoding")) {
+    return new Uint8Array(await response.arrayBuffer());
+  }
+  const chunks: Uint8Array[] = [];
+  let received = 0;
+  let reported = 0;
+  const reader = response.body.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    received += value.length;
+    if (received / total - reported >= 0.01) onProgress?.((reported = received / total));
+  }
+  const bytes = new Uint8Array(received);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return bytes;
+}
+
 export class Recognizer {
   readonly meta: ModelMeta;
   private readonly session: ort.InferenceSession;
@@ -37,9 +74,12 @@ export class Recognizer {
     this.context.imageSmoothingQuality = "high";
   }
 
-  static async load(): Promise<Recognizer> {
-    const meta = (await (await fetch(`${MODEL_DIR}model.json`)).json()) as ModelMeta;
-    const session = await ort.InferenceSession.create(`${MODEL_DIR}model.onnx`, {
+  static async load(onProgress?: (share: number) => void): Promise<Recognizer> {
+    const [meta, model] = await Promise.all([
+      fetchOk(`${MODEL_DIR}model.json`).then((r) => r.json() as Promise<ModelMeta>),
+      fetchOk(`${MODEL_DIR}model.onnx`).then((r) => readBytes(r, onProgress)),
+    ]);
+    const session = await ort.InferenceSession.create(model, {
       executionProviders: ["wasm"],
       graphOptimizationLevel: "all",
     });

@@ -256,6 +256,48 @@ def bench_table(repo_root: Path) -> str:
     return markdown_table(headers, rows)
 
 
+STRESS_GROUPS = {
+    "everyday": "everyday photos",
+    "receipt": "tagged receipt",
+    "ticket": "tagged ticket",
+    "playing_card": "tagged playing card",
+    "credit_card": "tagged credit card (tag often wrong)",
+    "money": "coins, foreign banknotes, other money",
+}
+
+
+def stress_table(repo_root: Path) -> str:
+    """How often the deployed model names a denomination for photos without Rupiah."""
+    deployed = load_json(repo_root / "web" / "public" / "model" / "model.json")
+    path = repo_root / "results" / "stress" / f"{deployed['run']}.json" if deployed else None
+    result = load_json(path) if path else None
+    if result is None:
+        return not_measured("python -m rupiahvision.stress run")
+    rows = []
+    for g in result["groups"]:
+        said = g["deployed"]["said"]
+        most = max(said, key=said.get)
+        rows.append(
+            (
+                STRESS_GROUPS[g["group"]],
+                g["n"],
+                pct_ci(g["deployed"]["rate"], g["deployed"]["ci95"]),
+                *(pct(t["rate"]) for t in g["other_thresholds"]),
+                f"{rupiah(int(most))} ({said[most]}/{g['deployed']['announced']})"
+                if said[most]
+                else "-",
+            )
+        )
+    thresholds = [f"At {t['threshold']:.2f}" for t in result["groups"][0]["other_thresholds"]]
+    headers = ["Photos without Rupiah", "Photos", f"Said at {result['threshold']:.2f} (95% CI)",
+               *thresholds, "Most often said"]  # fmt: skip
+    footer = (
+        f"\n`{result['run']}`, one frame per photo. "
+        "The app speaks only when 3 of the last 5 frames agree.\n"
+    )
+    return markdown_table(headers, rows) + footer
+
+
 TABLES: dict[str, Callable[[Path], str]] = {
     "classes": classes_table,
     "dataset": dataset_table,
@@ -263,6 +305,7 @@ TABLES: dict[str, Callable[[Path], str]] = {
     "models": models_table,
     "per_class": per_class_table,
     "bench": bench_table,
+    "stress": stress_table,
 }
 
 
