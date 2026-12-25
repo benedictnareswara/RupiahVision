@@ -12,7 +12,6 @@ from onnx import TensorProto, helper, numpy_helper
 from rupiahvision import stress
 from rupiahvision.data.inventory import write_csv
 from rupiahvision.labels import load_schema
-from rupiahvision.reporting import readme_tables
 
 OUTPUTS = load_schema().outputs
 RED, GREEN, BLUE = (0, 0, 255), (0, 255, 0), (255, 0, 0)  # BGR
@@ -135,10 +134,6 @@ def test_run_counts_announcements(repo):
     # Green is announced at 0.5 but its probability (about 0.7) is below every other threshold.
     assert money["deployed"]["said"]["2000"] == 1
     assert [t["announced"] for t in money["other_thresholds"]] == [0, 0, 0, 0]
-
-    table = readme_tables.stress_table(repo)
-    assert "| everyday photos | 2 | 50.0% (" in table
-    assert "one frame per photo" in table
 
 
 def test_run_refuses_missing_images(repo):

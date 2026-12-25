@@ -9,6 +9,8 @@ data/stress/open_images.csv lists the photos, one group each:
                   human-verified image-level tags of the same name
     money         tagged banknote, cash, money, currency or dollar: mostly coins and
                   foreign banknotes
+Other photos with these tags are used to train the model (data/v1/negatives.csv). Tagged photos
+were divided by photographer, so none has photos in both lists.
 A photo with several tags is in the first of money, receipt, ticket, playing_card, credit_card
 that applies; a random photo with any of these tags is in the tag's group, not everyday.
 The tags are Open Images' own and not all are right: most photos tagged "credit card" show
@@ -49,6 +51,7 @@ from rupiahvision.data.inventory import DATA_DIR, read_csv
 from rupiahvision.training import metrics
 
 MANIFEST_COLUMNS = ("image_id", "open_images_split", "group")
+NEGATIVE_COLUMNS = ("image_id", "open_images_split", "group", "split")
 GROUPS = ("everyday", "receipt", "ticket", "playing_card", "credit_card", "money")
 OPEN_IMAGES_SPLITS = ("train", "validation", "test")
 IMAGE_URL = "https://s3.amazonaws.com/open-images-dataset/{split}/{image_id}.jpg"
@@ -82,6 +85,21 @@ def load_manifest(data_dir: Path = DATA_DIR) -> list[dict]:
     return rows
 
 
+def negatives_path(data_dir: Path = DATA_DIR) -> Path:
+    return data_dir / "v1" / "negatives.csv"
+
+
+def load_negatives(data_dir: Path = DATA_DIR) -> list[dict]:
+    """Photos without Rupiah used for training and validation: none may be in the stress test."""
+    rows = read_csv(negatives_path(data_dir), NEGATIVE_COLUMNS)
+    shared = {r["image_id"] for r in rows} & {r["image_id"] for r in load_manifest(data_dir)}
+    if shared:
+        raise SystemExit(f"{len(shared)} negatives are also in the stress test: {min(shared)}")
+    if bad := [r for r in rows if r["split"] not in ("train", "val")]:
+        raise SystemExit(f"negatives.csv: bad split in {bad[0]}")
+    return rows
+
+
 def download(url: str) -> bytes:
     with urllib.request.urlopen(url, timeout=TIMEOUT_S) as response:
         return response.read()
@@ -110,9 +128,11 @@ def fetch_one(row: dict, data_dir: Path, get: Callable[[str], bytes]) -> str | N
     return None
 
 
-def fetch(data_dir: Path = DATA_DIR, get: Callable[[str], bytes] = download) -> list[str]:
+def fetch(
+    data_dir: Path = DATA_DIR, get: Callable[[str], bytes] = download, negatives: bool = False
+) -> list[str]:
     """Download the images not on disk yet; returns the failures."""
-    rows = load_manifest(data_dir)
+    rows = load_negatives(data_dir) if negatives else load_manifest(data_dir)
     todo = [r for r in rows if not image_path(r["image_id"], data_dir).exists()]
     image_path("x", data_dir).parent.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(DOWNLOAD_WORKERS) as pool:
@@ -221,7 +241,8 @@ def run(
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("fetch", help="download the listed images")
+    fetching = sub.add_parser("fetch", help="download the listed images")
+    fetching.add_argument("--negatives", action="store_true", help="the training photos instead")
     sub.add_parser("run", help="score the deployed model on them")
     parser.add_argument("--data-dir", type=Path, default=DATA_DIR)
     parser.add_argument("--model-dir", type=Path, default=MODEL_DIR)
@@ -230,7 +251,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "run":
         run(args.data_dir, args.model_dir, args.stress_dir)
         return 0
-    failures = fetch(args.data_dir)
+    failures = fetch(args.data_dir, negatives=args.negatives)
     for failure in failures:
         print(f"  {failure}", file=sys.stderr)
     return 1 if failures else 0
