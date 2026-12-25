@@ -98,10 +98,17 @@ describe("Announcer", () => {
   it("does not repeat a note that stays in view but reads weakly for a while", () => {
     const a = new Announcer();
     for (let i = 0; i < 3; i++) a.push(frame("20000"));
-    for (let i = 0; i < 30; i++) a.push(frame("20000", false)); // blurred, below threshold
+    for (let i = 0; i < 15; i++) a.push(frame("20000", false)); // blurred, below threshold
     expect(a.current).toBe("20000");
     const said = Array.from({ length: 5 }, () => a.push(frame("20000"))).filter(Boolean);
     expect(said).toEqual([]);
+  });
+
+  it("lets go of a note that is only ever read weakly, as an empty table can be", () => {
+    const a = new Announcer();
+    for (let i = 0; i < 3; i++) a.push(frame("2000"));
+    for (let i = 0; i < 20; i++) a.push(frame("2000", false));
+    expect(a.current).toBeNull();
   });
 
   it("says neither of two notes whose reads alternate", () => {

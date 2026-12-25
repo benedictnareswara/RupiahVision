@@ -140,9 +140,11 @@ export class RecognitionSession {
     let source: Source;
     try {
       const opening = this.open!();
-      // If the model fails while the permission question is still open, close the camera
-      // once the user has answered it.
-      opening.then((s) => run !== this.run && s.close()).catch(() => undefined);
+      // Held from the moment it opens, so that leaving or a failed model closes it. If either
+      // came first, while the permission question was still open, close it here.
+      opening
+        .then((s) => (run === this.run ? (this.source = s) : s.close()))
+        .catch(() => undefined);
       const loading = this.recognizer
         ? Promise.resolve(this.recognizer)
         : this.loadRecognizer((progress) => run === this.run && this.update({ progress }));
@@ -157,9 +159,8 @@ export class RecognitionSession {
     } finally {
       clearInterval(timer);
     }
-    if (run !== this.run) return; // stopped or hidden while loading; `opening` closes it
+    if (run !== this.run) return; // stopped or hidden while loading
 
-    this.source = source;
     this.lightTried = false;
     this.lastHintAt = -Infinity;
     this.update({ phase: "running" });

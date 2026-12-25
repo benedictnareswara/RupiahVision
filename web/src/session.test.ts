@@ -185,6 +185,32 @@ describe("RecognitionSession", () => {
     expect(s.state().phase).toBe("running");
   });
 
+  it.each(["hidden", "failed"])("closes an open camera when the model is %s mid-load", async (how) => {
+    const s = setup();
+    let fail!: (e: Error) => void;
+    s.loadRecognizer.mockImplementationOnce(() => new Promise((_, reject) => (fail = reject)));
+    s.tap();
+    await s.wait(0);
+    expect(s.camera).toMatchObject({ opened: 1, closed: 0 });
+    if (how === "hidden") s.session.setVisible(false);
+    else fail(new Error("offline"));
+    await s.wait(0);
+    expect(s.camera.closed).toBe(1);
+  });
+
+  it("runs one loop however often the page is hidden and shown", async () => {
+    const s = await running();
+    for (let i = 0; i < 5; i++) {
+      s.session.setVisible(false);
+      s.session.setVisible(true);
+    }
+    await s.wait(100);
+    expect(s.camera.opened - s.camera.closed).toBe(1);
+    s.cues.setLevel.mockClear();
+    await s.wait(1500);
+    expect(s.cues.setLevel.mock.calls.length).toBeLessThanOrEqual(11); // one per 150 ms
+  });
+
   it("closes a camera that opens after the model has failed", async () => {
     const s = setup();
     s.loadRecognizer.mockRejectedValueOnce(new Error("offline"));
