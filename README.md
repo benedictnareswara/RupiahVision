@@ -5,9 +5,8 @@ camera at a note and the app speaks its denomination in Indonesian. The app runs
 browser as an installable web app (PWA), so trying it needs only a link:
 **[open the app](https://benedictnareswara.github.io/RupiahVision/)**.
 
-> **Status:** v1, a prototype. **Don't rely on it for real money yet.** The model reads the
-> Rupiah notes in its test set well, but it also gives a value to many things that aren't
-> Rupiah: see [Photos that are not Rupiah](#photos-that-are-not-rupiah). It has not been
+> **Status:** v1.1, a prototype. **Don't rely on it for real money yet.** It was trained and
+> tested on photos from two public datasets, not on notes in daily use, and it has not been
 > tested by blind or low-vision users.
 
 ## How the app works
@@ -81,7 +80,8 @@ test image that nearly duplicates an image in another split (by dHash) is droppe
 
 **Known leak:** a block boundary can cut one run of shots in two. In the current split, 82 pairs
 of consecutively numbered photos ended up in different splits, which makes the results below
-more optimistic. The next training run will group by unbroken runs instead.
+more optimistic. v1.1 keeps this split, because v1 has already seen its training photos. The next
+model trained from scratch should group by unbroken runs instead.
 
 <!-- BEGIN GENERATED: public_dataset -->
 | Label | Train | Val | Test |
@@ -141,6 +141,9 @@ Total: 0 train / 0 val / 0 test images from 0 / 0 / 0 capture sessions.
 
 ## Results (v1)
 
+These tables compare the three v1 models. The app now runs v1.1: the best of them,
+`mobilenet_v3_large`, plus a [detector for what isn't Rupiah](#photos-that-are-not-rupiah).
+
 > **Read this first.** The test images come from the same two public datasets as the training
 > images, and very likely show the same physical notes in similar settings. Splitting by photo
 > group removes near-copies but not that overlap. **These numbers are optimistic:** expect
@@ -192,29 +195,62 @@ Selected model (best validation accuracy): `mobilenet_v3_large`.
 
 ### Photos that are not Rupiah
 
-The test set holds only 15 images without a note, too few to say much. So the deployed model was
-also run on photos from [Open Images V7](https://storage.googleapis.com/openimages/web/index.html)
-that show no Rupiah: a random sample of everyday photos, and photos tagged as things that look
-like a note. The right answer is always silence. The money photos were checked by eye and any
-with Rupiah left out. All are listed in [`data/stress/open_images.csv`](data/stress/open_images.csv).
+The test set holds only 15 images without a note, too few to say much. So v1 was also run on
+thousands of [Open Images V7](https://storage.googleapis.com/openimages/web/index.html) photos
+without Rupiah, where the right answer is always silence. It named a denomination on 30% of
+everyday photos and two thirds of photos of other money. It had learned to tell seven notes
+apart from only 78 training images of anything else.
 
-<!-- BEGIN GENERATED: stress -->
-| Photos without Rupiah | Photos | Said at 0.49 (95% CI) | At 0.80 | At 0.90 | At 0.95 | At 0.99 | Most often said |
-|---|---|---|---|---|---|---|---|
-| everyday photos | 2986 | 31.1% (29.5%–32.8%) | 9.7% | 4.8% | 2.2% | 0.3% | Rp2.000 (337/929) |
-| tagged receipt | 76 | 43.4% (32.9%–54.6%) | 11.8% | 5.3% | 1.3% | 0.0% | Rp2.000 (14/33) |
-| tagged ticket | 57 | 61.4% (48.4%–72.9%) | 22.8% | 15.8% | 10.5% | 5.3% | Rp2.000 (11/35) |
-| tagged playing card | 187 | 37.4% (30.8%–44.6%) | 9.6% | 5.9% | 3.2% | 1.6% | Rp100.000 (21/70) |
-| tagged credit card (tag often wrong) | 533 | 34.1% (30.2%–38.3%) | 9.9% | 5.3% | 1.9% | 0.4% | Rp2.000 (52/182) |
-| coins, foreign banknotes, other money | 878 | 62.9% (59.6%–66.0%) | 29.5% | 19.5% | 14.2% | 5.7% | Rp2.000 (271/552) |
+**v1.1 fixes this without changing how the model tells notes apart.** Only the `unknown` score is
+new: a small network that reads the same image features, trained on about 10,000 photos without
+Rupiah ([`data/v1/negatives.csv`](data/v1/negatives.csv)). The seven denomination scores are
+bit-for-bit those of v1, so v1.1 never swaps one denomination for another.
 
-`mobilenet_v3_large`, one frame per photo. The app speaks only when 3 of the last 5 frames agree.
-<!-- END GENERATED: stress -->
+The table shows photos neither version trained on
+([`data/stress/open_images.csv`](data/stress/open_images.csv)), one frame each. Tagged photos were
+divided by photographer, so no photographer is in both training and this test.
 
-**What this means:** the model learned to tell seven notes apart, but saw only 78 training images
-of anything else. A higher threshold would silence most of these mistakes, but it would also
-silence some real notes. How many has to be measured on the validation photos before the
-threshold moves. The real fix is training on many more images that aren't Rupiah.
+<!-- BEGIN GENERATED: rejector -->
+| Photos without Rupiah | Photos | v1 (95% CI) | Now (95% CI) |
+|---|---|---|---|
+| everyday photos | 2986 | 30.2% (28.6%–31.9%) | 0.0% (0.0%–0.1%) |
+| tagged receipt | 34 | 41.2% (26.4%–57.8%) | 0.0% (0.0%–10.2%) |
+| tagged ticket | 21 | 57.1% (36.5%–75.5%) | 0.0% (0.0%–15.5%) |
+| tagged playing card | 82 | 40.2% (30.3%–51.1%) | 0.0% (0.0%–4.5%) |
+| tagged credit card (tag often wrong) | 229 | 29.7% (24.2%–35.9%) | 0.0% (0.0%–1.6%) |
+| coins, foreign banknotes, other money | 361 | 66.8% (61.7%–71.4%) | 0.0% (0.0%–1.1%) |
+<!-- END GENERATED: rejector -->
+
+**What it costs on banknotes.** The photos below are the validation photos (which also set the
+threshold) and the test photos from Kaggle, as they are and made worse one way at a time
+([`degrade.py`](ml/src/rupiahvision/training/degrade.py)). The threshold is now chosen on worsened
+photos too, so the app is more often silent in bad conditions and much less often wrong. A silent
+frame isn't lost: the app looks about 6 times a second.
+
+<!-- BEGIN GENERATED: rejector_notes -->
+| Photos of | Condition | v1 says a value | v1 wrong | Now says a value | Now wrong |
+|---|---|---|---|---|---|
+| Kaggle | clean | 99.5% (220/221) | 0/220 | 99.1% (219/221) | 0/219 |
+| Kaggle | low resolution | 100.0% (221/221) | 0/221 | 95.0% (210/221) | 0/210 |
+| Kaggle | heavy JPEG | 99.1% (219/221) | 7/219 | 75.1% (166/221) | 0/166 |
+| Kaggle | dark | 99.5% (220/221) | 4/220 | 85.5% (189/221) | 0/189 |
+| Kaggle | warm light | 98.6% (218/221) | 19/218 | 76.5% (169/221) | 5/169 |
+| Kaggle | cold light | 98.6% (218/221) | 12/218 | 77.4% (171/221) | 3/171 |
+| Kaggle | blur | 100.0% (221/221) | 2/221 | 82.4% (182/221) | 0/182 |
+| Kaggle | faded | 100.0% (221/221) | 24/221 | 77.4% (171/221) | 8/171 |
+| Kaggle | small in frame | 69.7% (154/221) | 67/154 | 14.5% (32/221) | 11/32 |
+| Kaggle | rotated | 100.0% (221/221) | 1/221 | 96.8% (214/221) | 0/214 |
+| Kaggle | fingers | 95.5% (211/221) | 2/211 | 72.9% (161/221) | 0/161 |
+| Kaggle | glare | 99.1% (219/221) | 1/219 | 91.0% (201/221) | 0/201 |
+<!-- END GENERATED: rejector_notes -->
+
+**Limits**
+- The detector learned what a note looks like from the Kaggle photos only. It has not been
+  checked on the Roboflow photos yet, so it may be too quiet on other notes and cameras.
+- A note that fills less than about two thirds of the frame is mostly missed, and sometimes
+  misread. Hold it close.
+- The design was picked after comparing four variants, partly on these same photos. That makes
+  the numbers slightly optimistic.
 
 ### In-browser latency
 
@@ -286,6 +322,14 @@ storage:
 ```bash
 uv run python -m rupiahvision.stress fetch
 uv run python -m rupiahvision.stress run
+```
+
+**v1.1 detector.** Needs the Kaggle photos imported as above, and the photos without Rupiah:
+
+```bash
+uv run python -m rupiahvision.stress fetch --negatives
+uv run python -m rupiahvision.training.rejector train      # writes web/public/model/
+uv run python -m rupiahvision.training.rejector evaluate   # again, with whatever photos you have
 ```
 
 **v2 dataset (own photos).**

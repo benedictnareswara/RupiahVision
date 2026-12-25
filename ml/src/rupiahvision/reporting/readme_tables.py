@@ -266,36 +266,61 @@ STRESS_GROUPS = {
 }
 
 
-def stress_table(repo_root: Path) -> str:
-    """How often the deployed model names a denomination for photos without Rupiah."""
+def rejector_result(repo_root: Path) -> dict | None:
     deployed = load_json(repo_root / "web" / "public" / "model" / "model.json")
-    path = repo_root / "results" / "stress" / f"{deployed['run']}.json" if deployed else None
-    result = load_json(path) if path else None
+    if deployed is None:
+        return None
+    return load_json(repo_root / "results" / "rejector" / f"{deployed['run']}.json")
+
+
+def rejector_table(repo_root: Path) -> str:
+    """Photos without Rupiah: the v1 model against the deployed one."""
+    result = rejector_result(repo_root)
     if result is None:
-        return not_measured("python -m rupiahvision.stress run")
-    rows = []
-    for g in result["groups"]:
-        said = g["deployed"]["said"]
-        most = max(said, key=said.get)
-        rows.append(
-            (
-                STRESS_GROUPS[g["group"]],
-                g["n"],
-                pct_ci(g["deployed"]["rate"], g["deployed"]["ci95"]),
-                *(pct(t["rate"]) for t in g["other_thresholds"]),
-                f"{rupiah(int(most))} ({said[most]}/{g['deployed']['announced']})"
-                if said[most]
-                else "-",
-            )
+        return not_measured("python -m rupiahvision.training.rejector train")
+    rows = [
+        (
+            STRESS_GROUPS[g["group"]],
+            g["n"],
+            pct_ci(g["before"]["rate"], g["before"]["ci95"]),
+            f"{pct_ci(g['after']['rate'], g['after']['ci95'])}",
         )
-    thresholds = [f"At {t['threshold']:.2f}" for t in result["groups"][0]["other_thresholds"]]
-    headers = ["Photos without Rupiah", "Photos", f"Said at {result['threshold']:.2f} (95% CI)",
-               *thresholds, "Most often said"]  # fmt: skip
-    footer = (
-        f"\n`{result['run']}`, one frame per photo. "
-        "The app speaks only when 3 of the last 5 frames agree.\n"
-    )
-    return markdown_table(headers, rows) + footer
+        for g in result["photos_without_rupiah"]
+    ]
+    return markdown_table(["Photos without Rupiah", "Photos", "v1 (95% CI)", "Now (95% CI)"], rows)
+
+
+# results/data use these ids; the README names the sources.
+DATASET_NAMES = {"kaggle_rupiah22": "Kaggle", "roboflow_bangkit": "Roboflow"}
+
+
+def rejector_notes_table(repo_root: Path) -> str:
+    """Banknotes: what the "not Rupiah" detector costs, val and test photos together."""
+    result = rejector_result(repo_root)
+    if result is None:
+        return not_measured("python -m rupiahvision.training.rejector train")
+    totals: dict[tuple[str, str], dict[str, list[float]]] = {}
+    for r in result["notes"]:
+        cell = totals.setdefault(
+            (r["dataset"], r["condition"]), {"before": [0] * 4, "after": [0] * 4}
+        )
+        for when, sums in cell.items():
+            sums[0] += round(r[when]["coverage"] * r["n"])
+            sums[1] += r["n"]
+            sums[2] += r[when]["wrong_announcements"]
+            sums[3] += r[when]["announcements"]
+
+    def cells(sums: list[float]) -> tuple[str, str]:
+        read, n, wrong, said = sums
+        return f"{pct(read / n)} ({read}/{n})", f"{wrong}/{said}"
+
+    rows = [
+        (DATASET_NAMES[dataset], condition, *cells(c["before"]), *cells(c["after"]))
+        for (dataset, condition), c in totals.items()
+    ]
+    headers = ["Photos of", "Condition", "v1 says a value", "v1 wrong", "Now says a value",
+               "Now wrong"]  # fmt: skip
+    return markdown_table(headers, rows)
 
 
 TABLES: dict[str, Callable[[Path], str]] = {
@@ -305,7 +330,8 @@ TABLES: dict[str, Callable[[Path], str]] = {
     "models": models_table,
     "per_class": per_class_table,
     "bench": bench_table,
-    "stress": stress_table,
+    "rejector": rejector_table,
+    "rejector_notes": rejector_notes_table,
 }
 
 

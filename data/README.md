@@ -18,3 +18,4 @@ to fill these in.
 | `SOURCES.md` | hand | audit of public datasets: licenses, counts, what's usable |
 | `splits.csv` | `splits make` | the split of every image |
 | `stress/open_images.csv` | hand | Open Images photos without Rupiah for the stress test: id, split and group |
+| `v1/negatives.csv` | hand | Open Images photos without Rupiah used to train and validate the v1.1 detector |

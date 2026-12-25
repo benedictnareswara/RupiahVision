@@ -1,5 +1,5 @@
 {
-  "run": "mobilenet_v3_large",
+  "run": "mobilenet_v3_large_v1_1",
   "outputs": [
     "unknown",
     "1000",
@@ -27,5 +27,5 @@
     ]
   },
   "temperature": 1.4060042500490904,
-  "threshold": 0.4904218018054962
+  "threshold": 0.933181643486023
 }

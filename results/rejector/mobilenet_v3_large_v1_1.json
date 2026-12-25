@@ -1,0 +1,533 @@
+{
+  "run": "mobilenet_v3_large_v1_1",
+  "base_run": "mobilenet_v3_large",
+  "temperature": 1.4060042500490904,
+  "threshold_before": 0.4904218018054962,
+  "threshold_after": 0.933181643486023,
+  "photos": {
+    "notes": {
+      "train": 467,
+      "val": 118
+    },
+    "without_rupiah": {
+      "train": 10124,
+      "val": 1529
+    }
+  },
+  "threshold_on_val": {
+    "threshold": 0.933181643486023,
+    "coverage": 0.7542372881355932,
+    "risk": 0.00558659217877095,
+    "announcements": 179,
+    "wrong_announcements": 1,
+    "false_announcement_rate_on_unknown": 0.0003270111183780249
+  },
+  "notes": [
+    {
+      "dataset": "kaggle_rupiah22",
+      "split": "val",
+      "condition": "clean",
+      "n": 118,
+      "before": {
+        "coverage": 0.9915254237288136,
+        "announcements": 117,
+        "wrong_announcements": 0
+      },
+      "after": {
+        "coverage": 0.9915254237288136,
+        "announcements": 117,
+        "wrong_announcements": 0
+      }
+    },
+    {
+      "dataset": "kaggle_rupiah22",
+      "split": "val",
+      "condition": "low resolution",
+      "n": 118,
+      "before": {
+        "coverage": 1.0,
+        "announcements": 118,
+        "wrong_announcements": 0
+      },
+      "after": {
+        "coverage": 0.923728813559322,
+        "announcements": 109,
+        "wrong_announcements": 0
+      }
+    },
+    {
+      "dataset": "kaggle_rupiah22",
+      "split": "val",
+      "condition": "heavy JPEG",
+      "n": 118,
+      "before": {
+        "coverage": 0.9915254237288136,
+        "announcements": 117,
+        "wrong_announcements": 4
+      },
+      "after": {
+        "coverage": 0.7288135593220338,
+        "announcements": 86,
+        "wrong_announcements": 0
+      }
+    },
+    {
+      "dataset": "kaggle_rupiah22",
+      "split": "val",
+      "condition": "dark",
+      "n": 118,
+      "before": {
+        "coverage": 0.9915254237288136,
+        "announcements": 117,
+        "wrong_announcements": 1
+      },
+      "after": {
+        "coverage": 0.847457627118644,
+        "announcements": 100,
+        "wrong_announcements": 0
+      }
+    },
+    {
+      "dataset": "kaggle_rupiah22",
+      "split": "val",
+      "condition": "warm light",
+      "n": 118,
+      "before": {
+        "coverage": 0.9915254237288136,
+        "announcements": 117,
+        "wrong_announcements": 9
+      },
+      "after": {
+        "coverage": 0.7372881355932204,
+        "announcements": 87,
+        "wrong_announcements": 2
+      }
+    },
+    {
+      "dataset": "kaggle_rupiah22",
+      "split": "val",
+      "condition": "cold light",
+      "n": 118,
+      "before": {
+        "coverage": 0.9915254237288136,
+        "announcements": 117,
+        "wrong_announcements": 4
+      },
+      "after": {
+        "coverage": 0.8050847457627118,
+        "announcements": 95,
+        "wrong_announcements": 2
+      }
+    },
+    {
+      "dataset": "kaggle_rupiah22",
+      "split": "val",
+      "condition": "blur",
+      "n": 118,
+      "before": {
+        "coverage": 1.0,
+        "announcements": 118,
+        "wrong_announcements": 2
+      },
+      "after": {
+        "coverage": 0.8305084745762712,
+        "announcements": 98,
+        "wrong_announcements": 0
+      }
+    },
+    {
+      "dataset": "kaggle_rupiah22",
+      "split": "val",
+      "condition": "faded",
+      "n": 118,
+      "before": {
+        "coverage": 1.0,
+        "announcements": 118,
+        "wrong_announcements": 6
+      },
+      "after": {
+        "coverage": 0.7542372881355932,
+        "announcements": 89,
+        "wrong_announcements": 0
+      }
+    },
+    {
+      "dataset": "kaggle_rupiah22",
+      "split": "val",
+      "condition": "small in frame",
+      "n": 118,
+      "before": {
+        "coverage": 0.7203389830508474,
+        "announcements": 85,
+        "wrong_announcements": 40
+      },
+      "after": {
+        "coverage": 0.16101694915254236,
+        "announcements": 19,
+        "wrong_announcements": 8
+      }
+    },
+    {
+      "dataset": "kaggle_rupiah22",
+      "split": "val",
+      "condition": "rotated",
+      "n": 118,
+      "before": {
+        "coverage": 1.0,
+        "announcements": 118,
+        "wrong_announcements": 0
+      },
+      "after": {
+        "coverage": 0.9661016949152542,
+        "announcements": 114,
+        "wrong_announcements": 0
+      }
+    },
+    {
+      "dataset": "kaggle_rupiah22",
+      "split": "val",
+      "condition": "fingers",
+      "n": 118,
+      "before": {
+        "coverage": 0.9491525423728814,
+        "announcements": 112,
+        "wrong_announcements": 1
+      },
+      "after": {
+        "coverage": 0.7627118644067796,
+        "announcements": 90,
+        "wrong_announcements": 0
+      }
+    },
+    {
+      "dataset": "kaggle_rupiah22",
+      "split": "val",
+      "condition": "glare",
+      "n": 118,
+      "before": {
+        "coverage": 0.9830508474576272,
+        "announcements": 116,
+        "wrong_announcements": 1
+      },
+      "after": {
+        "coverage": 0.923728813559322,
+        "announcements": 109,
+        "wrong_announcements": 0
+      }
+    },
+    {
+      "dataset": "kaggle_rupiah22",
+      "split": "test",
+      "condition": "clean",
+      "n": 103,
+      "before": {
+        "coverage": 1.0,
+        "announcements": 103,
+        "wrong_announcements": 0
+      },
+      "after": {
+        "coverage": 0.9902912621359223,
+        "announcements": 102,
+        "wrong_announcements": 0
+      }
+    },
+    {
+      "dataset": "kaggle_rupiah22",
+      "split": "test",
+      "condition": "low resolution",
+      "n": 103,
+      "before": {
+        "coverage": 1.0,
+        "announcements": 103,
+        "wrong_announcements": 0
+      },
+      "after": {
+        "coverage": 0.9805825242718447,
+        "announcements": 101,
+        "wrong_announcements": 0
+      }
+    },
+    {
+      "dataset": "kaggle_rupiah22",
+      "split": "test",
+      "condition": "heavy JPEG",
+      "n": 103,
+      "before": {
+        "coverage": 0.9902912621359223,
+        "announcements": 102,
+        "wrong_announcements": 3
+      },
+      "after": {
+        "coverage": 0.7766990291262136,
+        "announcements": 80,
+        "wrong_announcements": 0
+      }
+    },
+    {
+      "dataset": "kaggle_rupiah22",
+      "split": "test",
+      "condition": "dark",
+      "n": 103,
+      "before": {
+        "coverage": 1.0,
+        "announcements": 103,
+        "wrong_announcements": 3
+      },
+      "after": {
+        "coverage": 0.8640776699029126,
+        "announcements": 89,
+        "wrong_announcements": 0
+      }
+    },
+    {
+      "dataset": "kaggle_rupiah22",
+      "split": "test",
+      "condition": "warm light",
+      "n": 103,
+      "before": {
+        "coverage": 0.9805825242718447,
+        "announcements": 101,
+        "wrong_announcements": 10
+      },
+      "after": {
+        "coverage": 0.7961165048543689,
+        "announcements": 82,
+        "wrong_announcements": 3
+      }
+    },
+    {
+      "dataset": "kaggle_rupiah22",
+      "split": "test",
+      "condition": "cold light",
+      "n": 103,
+      "before": {
+        "coverage": 0.9805825242718447,
+        "announcements": 101,
+        "wrong_announcements": 8
+      },
+      "after": {
+        "coverage": 0.7378640776699029,
+        "announcements": 76,
+        "wrong_announcements": 1
+      }
+    },
+    {
+      "dataset": "kaggle_rupiah22",
+      "split": "test",
+      "condition": "blur",
+      "n": 103,
+      "before": {
+        "coverage": 1.0,
+        "announcements": 103,
+        "wrong_announcements": 0
+      },
+      "after": {
+        "coverage": 0.8155339805825242,
+        "announcements": 84,
+        "wrong_announcements": 0
+      }
+    },
+    {
+      "dataset": "kaggle_rupiah22",
+      "split": "test",
+      "condition": "faded",
+      "n": 103,
+      "before": {
+        "coverage": 1.0,
+        "announcements": 103,
+        "wrong_announcements": 18
+      },
+      "after": {
+        "coverage": 0.7961165048543689,
+        "announcements": 82,
+        "wrong_announcements": 8
+      }
+    },
+    {
+      "dataset": "kaggle_rupiah22",
+      "split": "test",
+      "condition": "small in frame",
+      "n": 103,
+      "before": {
+        "coverage": 0.6699029126213593,
+        "announcements": 69,
+        "wrong_announcements": 27
+      },
+      "after": {
+        "coverage": 0.1262135922330097,
+        "announcements": 13,
+        "wrong_announcements": 3
+      }
+    },
+    {
+      "dataset": "kaggle_rupiah22",
+      "split": "test",
+      "condition": "rotated",
+      "n": 103,
+      "before": {
+        "coverage": 1.0,
+        "announcements": 103,
+        "wrong_announcements": 1
+      },
+      "after": {
+        "coverage": 0.970873786407767,
+        "announcements": 100,
+        "wrong_announcements": 0
+      }
+    },
+    {
+      "dataset": "kaggle_rupiah22",
+      "split": "test",
+      "condition": "fingers",
+      "n": 103,
+      "before": {
+        "coverage": 0.9611650485436893,
+        "announcements": 99,
+        "wrong_announcements": 1
+      },
+      "after": {
+        "coverage": 0.6893203883495146,
+        "announcements": 71,
+        "wrong_announcements": 0
+      }
+    },
+    {
+      "dataset": "kaggle_rupiah22",
+      "split": "test",
+      "condition": "glare",
+      "n": 103,
+      "before": {
+        "coverage": 1.0,
+        "announcements": 103,
+        "wrong_announcements": 0
+      },
+      "after": {
+        "coverage": 0.8932038834951457,
+        "announcements": 92,
+        "wrong_announcements": 0
+      }
+    }
+  ],
+  "photos_without_rupiah": [
+    {
+      "group": "everyday",
+      "n": 2986,
+      "before": {
+        "announced": 903,
+        "rate": 0.30241125251172135,
+        "ci95": [
+          0.2861996436369555,
+          0.31913060004709626
+        ]
+      },
+      "after": {
+        "announced": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.001284836983541379
+        ]
+      }
+    },
+    {
+      "group": "receipt",
+      "n": 34,
+      "before": {
+        "announced": 14,
+        "rate": 0.4117647058823529,
+        "ci95": [
+          0.26365968264893114,
+          0.5777840624555781
+        ]
+      },
+      "after": {
+        "announced": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.10151455559221921
+        ]
+      }
+    },
+    {
+      "group": "ticket",
+      "n": 21,
+      "before": {
+        "announced": 12,
+        "rate": 0.5714285714285714,
+        "ci95": [
+          0.36546554224185784,
+          0.7553003119028359
+        ]
+      },
+      "after": {
+        "announced": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.15463902098714374
+        ]
+      }
+    },
+    {
+      "group": "playing_card",
+      "n": 82,
+      "before": {
+        "announced": 33,
+        "rate": 0.4024390243902439,
+        "ci95": [
+          0.3029744308441843,
+          0.5106354470805927
+        ]
+      },
+      "after": {
+        "announced": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.04475062436448195
+        ]
+      }
+    },
+    {
+      "group": "credit_card",
+      "n": 229,
+      "before": {
+        "announced": 68,
+        "rate": 0.29694323144104806,
+        "ci95": [
+          0.24150968680064017,
+          0.35907690784266194
+        ]
+      },
+      "after": {
+        "announced": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.01649817390662545
+        ]
+      }
+    },
+    {
+      "group": "money",
+      "n": 361,
+      "before": {
+        "announced": 241,
+        "rate": 0.667590027700831,
+        "ci95": [
+          0.6174553368081188,
+          0.7141955681384276
+        ]
+      },
+      "after": {
+        "announced": 0,
+        "rate": 0.0,
+        "ci95": [
+          8.673617379884035e-19,
+          0.010529118299973272
+        ]
+      }
+    }
+  ]
+}
